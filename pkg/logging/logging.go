@@ -56,6 +56,11 @@ type LogOptions struct {
 
 // SetLogOptions set the LoggingOptions of NetConf
 func SetLogOptions(options *LogOptions) {
+	// logger is used only if filname is supplied
+	if logger == nil || logger.Filename == "" {
+		return
+	}
+
 	// give some default value
 	updatedLogger := lumberjack.Logger{
 		Filename:   logger.Filename,
@@ -133,6 +138,11 @@ func Errorf(format string, a ...interface{}) error {
 	return fmt.Errorf(format, a...)
 }
 
+// Warningf prints a warning at the same visibility threshold as Errorf (prefix "warning:").
+func Warningf(format string, a ...interface{}) {
+	printf(ErrorLevel, "warning: "+format, a...)
+}
+
 // Panicf prints logging plus stack trace. This should be used only for unrecoverable error
 func Panicf(format string, a ...interface{}) {
 	printf(PanicLevel, format, a...)
@@ -176,16 +186,24 @@ func SetLogStderr(enable bool) {
 
 // SetLogFile sets logging file
 func SetLogFile(filename string) {
+	// logger is used only if filname is supplied
 	if filename == "" {
 		return
 	}
+
 	updatedLogger := lumberjack.Logger{
 		Filename:   filename,
-		MaxAge:     logger.MaxAge,
-		MaxBackups: logger.MaxBackups,
-		Compress:   logger.Compress,
-		MaxSize:    logger.MaxSize,
-		LocalTime:  logger.LocalTime,
+		MaxAge:     5,
+		MaxBackups: 5,
+		Compress:   true,
+		MaxSize:    100,
+	}
+
+	if logger != nil {
+		updatedLogger.MaxAge = logger.MaxAge
+		updatedLogger.MaxBackups = logger.MaxBackups
+		updatedLogger.Compress = logger.Compress
+		updatedLogger.MaxSize = logger.MaxSize
 	}
 	logger = &updatedLogger
 	loggingW = logger
@@ -195,5 +213,5 @@ func init() {
 	loggingStderr = true
 	loggingW = nil
 	loggingLevel = PanicLevel
-	logger = &lumberjack.Logger{}
+	logger = nil
 }
